@@ -1,1 +1,192 @@
 
+name: Prepare voice API update for backend deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prepare-voice-api-backend
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out backend deployment branch
+        uses: actions/checkout@v4
+        with:
+          ref: deployment/github-pages-backend
+          fetch-depth: 0
+
+      - name: Fetch main as the voice-feature source
+        run: git fetch origin main:refs/remotes/origin/main
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Copy voice feature files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p artifacts/api-server/src/lib
+
+          git show origin/main:artifacts/api-server/src/lib/voice-signaling.ts \
+            > artifacts/api-server/src/lib/voice-signaling.ts
+
+          git show origin/main:artifacts/api-server/src/routes/voice.ts \
+            > artifacts/api-server/src/routes/voice.ts
+
+          git show origin/main:artifacts/tabletop-rooms/src/components/RoomVoice.tsx \
+            > artifacts/tabletop-rooms/src/components/RoomVoice.tsx
+
+          git show origin/main:lib/api-spec/openapi.yaml \
+            > lib/api-spec/openapi.yaml
+
+          python3 <<'PY'
+          from pathlib import Path
+
+          routes_path = Path("artifacts/api-server/src/routes/index.ts")
+          routes = routes_path.read_text()
+
+          route_import = 'import combatRouter from "./combat";'
+          route_registration = "router.use(combatRouter);"
+          voice_import = 'import voiceRouter from "./voice";'
+          voice_registration = "router.use(voiceRouter);"
+
+          if voice_import not in routes:
+              if routes.count(route_import) != 1:
+                  raise SystemExit(
+                      "Could not safely find combat route import."
+                  )
+              routes = routes.replace(
+                  route_import,
+                  route_import + "\n" + voice_import,
+                  1,
+              )
+
+          if voice_registration not in routes:
+              if routes.count(route_registration) != 1:
+                  raise SystemExit(
+                      "Could not safely find combat route registration."
+                  )
+              routes = routes.replace(
+                  route_registration,
+                  route_registration + "\n" + voice_registration,
+                  1,
+              )
+
+          routes_path.write_text(routes)
+
+          room_path = Path(
+              "artifacts/tabletop-rooms/src/pages/room.tsx"
+          )
+          room = room_path.read_text()
+
+          combat_import = 'import CombatPanel from "../components/CombatPanel";'
+          voice_import = 'import RoomVoice from "../components/RoomVoice";'
+          combat_render = "<CombatPanel code={code}"
+          voice_render = "<RoomVoice key={code} code={code} />"
+
+          if voice_import not in room:
+              if room.count(combat_import) != 1:
+                  raise SystemExit(
+                      "Could not safely find CombatPanel import."
+                  )
+              room = room.replace(
+                  combat_import,
+                  combat_import + "\n" + voice_import,
+                  1,
+              )
+
+          if voice_render not in room:
+              if room.count(combat_render) != 1:
+                  raise SystemExit(
+                      "Could not safely find CombatPanel rendering."
+                  )
+              room = room.replace(
+                  combat_render,
+                  voice_render + "\n          " + combat_render,
+                  1,
+              )
+
+          room_path.write_text(room)
+          PY
+
+      - name: Verify protected deployment files were unchanged
+        run: |
+          git diff --quiet -- \
+            artifacts/api-server/src/routes/tabletop.ts \
+            artifacts/api-server/src/app.ts \
+            artifacts/api-server/src/middlewares/clerkProxyMiddleware.ts \
+            artifacts/api-server/package.json \
+            pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Regenerate API clients and schemas
+        run: pnpm --filter @workspace/api-spec run codegen
+
+      - name: Type-check workspace libraries
+        run: pnpm run typecheck:libs
+
+      - name: Type-check API server
+        run: pnpm --filter @workspace/api-server run typecheck
+
+      - name: Build API server
+        run: pnpm --filter @workspace/api-server run build
+
+      - name: Type-check frontend
+        run: pnpm --filter @workspace/tabletop-rooms run typecheck
+
+      - name: Check formatting and changes
+        run: |
+          git diff --check
+          git diff --quiet \
+            && { echo "No voice feature changes were produced."; exit 1; } \
+            || true
+
+      - name: Open or update voice-only pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          base: deployment/github-pages-backend
+          branch: copilot/add-voice-api-to-backend
+          delete-branch: false
+          commit-message: Add voice chat API to backend deployment
+          title: Add voice chat API to backend deployment
+          body: |
+            ## Summary
+            Adds voice chat to the backend deployment branch without replacing
+            its deployment-specific tabletop routes or Clerk configuration.
+
+            ## Changes
+            - Adds voice API routes
+            - Adds temporary WebRTC signaling
+            - Adds the voice UI
+            - Updates and regenerates the API specification
+
+            ## Validation
+            - Workspace library type-check
+            - API server type-check
+            - API server build
+            - Frontend type-check
+            - Git whitespace check
+
+            After merging, redeploy the API service on Render.
+          labels: |
+            voice
+            deployment
