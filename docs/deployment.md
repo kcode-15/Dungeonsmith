@@ -26,6 +26,9 @@ In the Render service's Environment settings, configure:
 - `CLERK_SECRET_KEY`: Clerk's secret key, stored only as a Render secret.
 - `CLERK_PUBLISHABLE_KEY`: the matching publishable key, needed by the API's Clerk middleware.
 - `CORS_ORIGINS`: comma-separated, exact frontend origins, including scheme and hostname but no path. For this deployment, use `https://kcode-15.github.io`.
+- `VOICE_TURN_URLS`, `VOICE_TURN_USERNAME`, and `VOICE_TURN_CREDENTIAL`: optional TURN service settings for voice calls. Configure all three from a TURN provider to enable relayed media when a direct WebRTC connection is blocked. `VOICE_TURN_URLS` accepts comma-separated `turn:` or `turns:` URLs; use provider-issued, short-lived credentials where available. Without these settings, voice can connect only when the clients can establish a direct path.
+
+The API returns the configured ICE server details only after the user is authorized to join the room. Audio media remains WebRTC traffic and is relayed by the configured TURN provider when necessary; it is not sent through the application API.
 
 Render runs the API; Enzonic does not run the API. The API uses the `DATABASE_URL` secret to connect to the Enzonic database. Use Enzonic's pooler host for the app's normal database traffic. Use the direct database host for migrations and long transactions. The first connection may take longer if the Enzonic branch is asleep. Check network access settings if Render cannot connect.
 

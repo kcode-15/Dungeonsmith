@@ -17,6 +17,7 @@ import {
   leaveVoiceRoom,
   queueVoiceSignal,
 } from "../lib/voice-signaling";
+import { getVoiceIceServers } from "../lib/voice-ice-servers";
 
 const router: IRouter = Router();
 
@@ -89,6 +90,7 @@ router.post("/rooms/:code/voice/join", async (req, res): Promise<void> => {
     return;
   }
 
+  const iceServers = getVoiceIceServers();
   const joined = joinVoiceRoom(
     access.room.id,
     access.actor.key,
@@ -99,7 +101,12 @@ router.post("/rooms/:code/voice/join", async (req, res): Promise<void> => {
     return;
   }
 
-  res.status(201).json(JoinRoomVoiceResponse.parse(joined));
+  res.status(201).json(
+    JoinRoomVoiceResponse.parse({
+      ...joined,
+      iceServers,
+    }),
+  );
 });
 
 router.get(
