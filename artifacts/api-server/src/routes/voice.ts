@@ -17,7 +17,11 @@ import {
   leaveVoiceRoom,
   queueVoiceSignal,
 } from "../lib/voice-signaling";
-import { getVoiceIceServers } from "../lib/voice-ice-servers";
+import {
+  getVoiceIceServers,
+  type VoiceIceServer,
+} from "../lib/voice-ice-servers";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 
@@ -90,7 +94,15 @@ router.post("/rooms/:code/voice/join", async (req, res): Promise<void> => {
     return;
   }
 
-  const iceServers = getVoiceIceServers();
+  let iceServers: VoiceIceServer[];
+  try {
+    iceServers = await getVoiceIceServers();
+  } catch (error) {
+    logger.error({ err: error }, "Could not generate voice ICE server credentials");
+    res.status(502).json({ error: "Voice relay credentials could not be generated" });
+    return;
+  }
+
   const joined = joinVoiceRoom(
     access.room.id,
     access.actor.key,

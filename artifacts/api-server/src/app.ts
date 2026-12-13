@@ -29,7 +29,7 @@ app.use(
         };
       },
       res(res) {
-        return { id: req.id, statusCode: res.statusCode };
+        return { statusCode: res.statusCode };
       },
     },
   }),
