@@ -26,9 +26,10 @@ In the Render service's Environment settings, configure:
 - `CLERK_SECRET_KEY`: Clerk's secret key, stored only as a Render secret.
 - `CLERK_PUBLISHABLE_KEY`: the matching publishable key, needed by the API's Clerk middleware.
 - `CORS_ORIGINS`: comma-separated, exact frontend origins, including scheme and hostname but no path. For this deployment, use `https://kcode-15.github.io`.
-- `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_KEY_SECRET`: optional Cloudflare Realtime TURN key settings. In Cloudflare, open **Realtime → TURN Server**, create a TURN key, then save its `uid` as the ID and its one-time `secret` as the secret in Render. The API uses the key to generate 24-hour ICE credentials for each authorized voice join. Without these settings, voice can connect only when the clients can establish a direct path.
 
-The API returns temporary ICE server details only after the user is authorized to join the room. The Cloudflare TURN key secret stays on the API; audio media remains WebRTC traffic and is relayed by Cloudflare when necessary, not by the application API. See [Cloudflare's TURN credential guide](https://developers.cloudflare.com/realtime/turn/generate-credentials/).
+**Voice does not require Cloudflare, a TURN account, or a payment card.** Leave the optional TURN settings unset and the app uses STUN for direct WebRTC connections at no extra provider cost. Voice works when players' networks allow a direct connection; restrictive networks may need a TURN relay.
+
+If you choose to add Cloudflare TURN, set `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_KEY_SECRET` in Render. In Cloudflare, open **Realtime → TURN Server**, create a TURN key, then save its `uid` as the ID and its one-time `secret` as the secret in Render. The API uses the key to generate 24-hour ICE credentials for each authorized voice join. The Cloudflare TURN key secret stays on the API; audio media remains WebRTC traffic and is relayed by Cloudflare when necessary, not by the application API. See [Cloudflare's TURN credential guide](https://developers.cloudflare.com/realtime/turn/generate-credentials/).
 
 Render runs the API; Enzonic does not run the API. The API uses the `DATABASE_URL` secret to connect to the Enzonic database. Use Enzonic's pooler host for the app's normal database traffic. Use the direct database host for migrations and long transactions. The first connection may take longer if the Enzonic branch is asleep. Check network access settings if Render cannot connect.
 
