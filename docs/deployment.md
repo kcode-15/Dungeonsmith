@@ -14,7 +14,7 @@ Create a Render Web Service using this repository. Configure it to build from th
 
 - Runtime: Node.js
 - Node version: 24
-- Build command: `corepack enable && pnpm install --frozen-lockfile && pnpm --filter @workspace/api-server build`
+- Build command: `pnpm install --frozen-lockfile && pnpm --filter @workspace/api-server build`
 - Start command: `pnpm --filter @workspace/api-server start`
 - Health check path: `/api/healthz`
 
