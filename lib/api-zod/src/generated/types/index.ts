@@ -26,6 +26,7 @@ export * from './roomInput';
 export * from './roomState';
 export * from './roomSummary';
 export * from './terrain';
+export * from './voiceIceServer';
 export * from './voiceJoinResponse';
 export * from './voiceParticipant';
 export * from './voiceParticipantKind';

@@ -5,10 +5,12 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { VoiceIceServer } from './voiceIceServer';
 import type { VoiceParticipant } from './voiceParticipant';
 
 export interface VoiceJoinResponse {
   participantId: string;
   participant: VoiceParticipant;
   participants: VoiceParticipant[];
+  iceServers: VoiceIceServer[];
 }

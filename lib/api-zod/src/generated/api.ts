@@ -414,6 +414,9 @@ export const JoinRoomVoiceParams = zod.object({
   "code": zod.coerce.string()
 })
 
+
+
+
 export const JoinRoomVoiceResponse = zod.object({
   "participantId": zod.string(),
   "participant": zod.object({
@@ -427,6 +430,11 @@ export const JoinRoomVoiceResponse = zod.object({
   "displayName": zod.string(),
   "kind": zod.enum(['dm', 'player']),
   "joinedAt": zod.coerce.date()
+})),
+  "iceServers": zod.array(zod.object({
+  "urls": zod.array(zod.string().min(1)),
+  "username": zod.string().optional(),
+  "credential": zod.string().optional()
 }))
 })
 

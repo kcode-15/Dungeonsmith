@@ -582,7 +582,25 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/VoiceParticipant"
-      required: [participantId, participant, participants]
+        iceServers:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoiceIceServer"
+      required: [participantId, participant, participants, iceServers]
+    VoiceIceServer:
+      type: object
+      properties:
+        urls:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        username:
+          type: string
+        credential:
+          type: string
+      required: [urls]
+      additionalProperties: false
     VoiceRoomState:
       type: object
       properties:

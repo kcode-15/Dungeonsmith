@@ -82,10 +82,18 @@ export interface VoiceSignalInput {
   payload: VoiceSignalPayload;
 }
 
+export interface VoiceIceServer {
+  /** @items.minLength 1 */
+  urls: string[];
+  username?: string;
+  credential?: string;
+}
+
 export interface VoiceJoinResponse {
   participantId: string;
   participant: VoiceParticipant;
   participants: VoiceParticipant[];
+  iceServers: VoiceIceServer[];
 }
 
 export interface VoiceRoomState {

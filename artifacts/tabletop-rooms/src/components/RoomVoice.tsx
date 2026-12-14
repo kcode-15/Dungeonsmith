@@ -53,6 +53,7 @@ function RoomVoice({ code }: RoomVoiceProps) {
   const localStreamRef = useRef<MediaStream | null>(null);
   const participantIdRef = useRef("");
   const mountedRef = useRef(true);
+  const iceServersRef = useRef<RTCIceServer[]>([]);
 
   const joinVoice = useJoinRoomVoice();
   const sendSignal = useSendRoomVoiceSignal();
@@ -111,6 +112,7 @@ function RoomVoice({ code }: RoomVoiceProps) {
     processingSignalsRef.current.clear();
     localStreamRef.current?.getTracks().forEach((track) => track.stop());
     localStreamRef.current = null;
+    iceServersRef.current = [];
     if (mountedRef.current) setLocalStream(null);
   }, []);
 
@@ -132,9 +134,7 @@ function RoomVoice({ code }: RoomVoiceProps) {
     const existing = peersRef.current.get(remoteId);
     if (existing) return existing;
 
-    const pc = new RTCPeerConnection({
-      iceServers: [{ urls: ["stun:stun.l.google.com:19302"] }],
-    });
+    const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
     const bundle: ConnectionBundle = { pc, queuedCandidates: [] };
     peersRef.current.set(remoteId, bundle);
     const stream = localStreamRef.current;
@@ -320,6 +320,7 @@ function RoomVoice({ code }: RoomVoiceProps) {
         leaveVoiceRef.current({ code, participantId: joined.participantId });
         return;
       }
+      iceServersRef.current = joined.iceServers;
       localStreamRef.current = stream;
       participantIdRef.current = joined.participantId;
       setLocalStream(stream);
@@ -370,7 +371,7 @@ function RoomVoice({ code }: RoomVoiceProps) {
 
       <div className="voice-intro">
         <span className="voice-emblem"><Radio size={18} /></span>
-        <p>{connected ? "Your table is open. Audio travels directly between players." : "A quiet channel for the voices around your table."}</p>
+        <p>{connected ? "Your table is open. Voice uses a direct connection when possible and a configured relay when needed." : "A quiet channel for the voices around your table."}</p>
       </div>
 
       {error && <div className="voice-alert" role="alert" data-testid="status-voice-error">{error}</div>}
@@ -400,7 +401,7 @@ function RoomVoice({ code }: RoomVoiceProps) {
               <PhoneOff size={16} /> Leave voice
             </button>
           </div>
-          <p className="voice-privacy"><ShieldCheck size={13} /> Live peer-to-peer audio. Nothing is recorded or saved.</p>
+          <p className="voice-privacy"><ShieldCheck size={13} /> Live encrypted voice. Nothing is recorded or saved.</p>
         </>
       ) : (
         <>
@@ -409,7 +410,7 @@ function RoomVoice({ code }: RoomVoiceProps) {
             {working ? <span className="voice-loading-mark" /> : <Phone size={16} />}
             {working ? "Opening channel…" : "Join voice"}
           </button>
-          <p className="voice-privacy"><ShieldCheck size={13} /> Live peer-to-peer audio. Nothing is recorded or saved.</p>
+          <p className="voice-privacy"><ShieldCheck size={13} /> Live encrypted voice. Nothing is recorded or saved.</p>
         </>
       )}
     </section>
