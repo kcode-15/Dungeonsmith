@@ -36,6 +36,7 @@ Express API
 - Room maps, combat state, and messages are persisted in the database.
 - The frontend shares state through the generated API client and polling.
 - Voice participants exchange WebRTC offers, answers, and ICE candidates through the API.
+- Voice works without a paid TURN provider when players can connect directly; Cloudflare TURN relay is optional.
 
 ## Tech stack
 
