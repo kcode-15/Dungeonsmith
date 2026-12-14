@@ -1,2 +1,8 @@
 User-agent: *
-Allow: /
+Allow: /Dungeonsmith/
+Disallow: /Dungeonsmith/dashboard
+Disallow: /Dungeonsmith/room/
+Disallow: /Dungeonsmith/sign-in
+Disallow: /Dungeonsmith/sign-up
+
+Sitemap: https://kcode-15.github.io/Dungeonsmith/sitemap.xml
